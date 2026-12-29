@@ -1,0 +1,11 @@
+#!/bin/sh
+# Refuses commits with game files, keys, generated code or builds (tools/check_commit.py).
+# ZLAU_PYTHON names a Python to use (the tests set it). If none can be found, the commit is refused: an unchecked commit is worse than a failed one.
+root=$(git rev-parse --show-toplevel) || exit 1
+for py in "$ZLAU_PYTHON" "$root/.venv/Scripts/python.exe" "$root/.venv/bin/python" python3 python; do
+    if "$py" -c "" >/dev/null 2>&1; then
+        exec "$py" "$root/tools/check_commit.py"
+    fi
+done
+echo "Commit refused: Python is needed to check it (tools/check_commit.py)." >&2
+exit 1
