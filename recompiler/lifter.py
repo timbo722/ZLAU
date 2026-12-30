@@ -4,6 +4,7 @@ Words in capitals are names of ARM64 instructions, "register" is one of the proc
 Floats and vectors are done by simd_c.py; the C functions for them are in runtime/core/simd_ops.c, those for flags,
 long products and numbers that several cores share in runtime/core/cpu_atomics.c.
 """
+# GPL-3.0: see LICENSE. Not written for ZLAU first: CREDITS.md says where it is from. Changed for ZLAU in December 2026: only comments and the wording of one message.
 
 COND_NAMES = ['eq', 'ne', 'cs', 'cc', 'mi', 'pl', 'vs', 'vc', 'hi', 'ls', 'ge', 'lt', 'gt', 'le', 'al', 'nv']
 

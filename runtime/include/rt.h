@@ -1,5 +1,6 @@
 // What the parts of the runtime share, and where things lie in the game's memory.
-// Changed for ZLAU: the places are for Link's Awakening, and only what the translated code and
+// GPL-3.0: see LICENSE. Not written for ZLAU first: CREDITS.md says where it is from. Changed for ZLAU in December 2026:
+// the places are for Link's Awakening, and only what the translated code and
 // simd_ops.c need is kept (the original loader, kernel and graphics are not used).
 #pragma once
 #include <stdarg.h>

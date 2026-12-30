@@ -1,5 +1,7 @@
 // The registers of the game's processor (ARM64), and the small helpers that translated code uses all the time.
 // The game's memory has the lowest byte of a number first, the Wii U the highest. In here everything stays in the game's order.
+// GPL-3.0: see LICENSE. Not written for ZLAU first: CREDITS.md says where it is from. Changed for ZLAU in December 2026: names and
+// comments, and two more functions (rc64, g_rc64).
 #pragma once
 #include <setjmp.h>
 #include <stddef.h>

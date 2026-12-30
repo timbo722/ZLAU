@@ -1,4 +1,5 @@
 // Made by tools/m6/letters.py: the letters from space to ~, 16 shades, two pixels in a byte. Font: Aileron Regular (Sora Sagano, CC0 1.0).
+// Copyright (C) 2026 ZLAU contributors. GPL-3.0-or-later: see LICENSE.
 #define LETTER_HIGH 34
 static const uint8_t letter_wide[95] = {
     8, 7, 11, 18, 17, 22, 19, 7, 11, 11, 17, 17, 8, 9, 7, 10, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 7, 7, 17, 17, 17, 15, 24, 19, 18, 20, 21, 18, 17, 21,

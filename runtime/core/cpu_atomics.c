@@ -1,5 +1,7 @@
 // 64-bit sums with flags, products and quotients, and numbers that several cores change at the same time.
 // For the Wii U (its processor has 32 bits and the highest byte of a number first) and for ordinary computers.
+// GPL-3.0: see LICENSE. Not written for ZLAU first: CREDITS.md says where it is from. Changed for ZLAU in December 2026: safe when
+// several cores share memory (a flaw of the Wii U's processor), and 64-bit numbers without the system's locks.
 #include <stdint.h>
 
 #include "cpu.h"

@@ -1,4 +1,5 @@
 """Finds the functions in a program file of the game and counts its instructions."""
+# GPL-3.0: see LICENSE. Not written for ZLAU first: CREDITS.md says where it is from. Changed for ZLAU in December 2026: only comments.
 import struct
 import sys
 from collections import Counter

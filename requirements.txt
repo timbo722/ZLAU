@@ -1,4 +1,5 @@
 # Python packages for the recompiler, its tests, and the movies (imageio-ffmpeg)
+# Copyright (C) 2026 ZLAU contributors. GPL-3.0-or-later: see LICENSE.
 capstone==5.0.9
 imageio-ffmpeg==0.8.2
 lz4==4.4.5

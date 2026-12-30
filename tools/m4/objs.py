@@ -3,6 +3,7 @@
     objs.py <wiiu|ppc|x64> <gen dir as make sees it> <out dir>  <repo root as make sees it>
 
 The objects contain translated game code: they stay in git-ignored folders (or in WSL's home).
+Copyright (C) 2026 ZLAU contributors. GPL-3.0-or-later: see LICENSE.
 """
 import os, sys
 from pathlib import Path

@@ -3,6 +3,7 @@
 Each becomes a call of a small function: see runtime/include/simd.h and runtime/core/simd_ops.c.
 Words in capitals are names of ARM64 instructions. A lane is one of the numbers in a vector register.
 """
+# GPL-3.0: see LICENSE. Not written for ZLAU first: CREDITS.md says where it is from. Changed for ZLAU in December 2026: only comments.
 from lifter import COND_NAMES, Unsupported, W, WS, X, XS, bits, extend_expr, hx, set_reg, sext
 
 

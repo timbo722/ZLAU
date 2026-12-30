@@ -4,6 +4,7 @@
 //   - a square root without the C library's error handling, and turbo_isync() for "is this already set up?"
 //   - the most used vector instructions, written out in place
 //   - library functions, called directly
+// GPL-3.0: see LICENSE. Not written for ZLAU first: CREDITS.md says where it is from. Changed for ZLAU in December 2026: names and comments.
 #pragma once
 #include <math.h>
 #include <stdint.h>

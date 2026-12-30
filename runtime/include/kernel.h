@@ -1,5 +1,6 @@
 // What runtime/core needs to know about a thread of the game: where its last calls through pointers led, and its core.
-// Changed for ZLAU: only the memory for calls is kept; ZLAU's own threads (runtime/la)
+// GPL-3.0: see LICENSE. Not written for ZLAU first: CREDITS.md says where it is from. Changed for ZLAU in December 2026:
+// only the memory for calls is kept; ZLAU's own threads (runtime/la)
 // starts its KThread with this struct.
 #pragma once
 #include <stdint.h>

@@ -1,4 +1,5 @@
 """Reads a program file of the game (NSO): unpacks its parts, puts them together as in memory, and finds its tables."""
+# GPL-3.0: see LICENSE. Not written for ZLAU first: CREDITS.md says where it is from. Changed for ZLAU in December 2026: only comments.
 import struct
 import sys
 import lz4.block

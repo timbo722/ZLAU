@@ -1,6 +1,7 @@
 // The ARM64 instructions for floats, vectors, encryption and checksums, as functions in C.
 // The registers keep the game's order of bytes. Capital words are names of ARM64 instructions; a lane is one of the numbers in a vector.
 // They are in runtime/core/simd_ops.c, and calls of them keep the translated code small.
+// GPL-3.0: see LICENSE. Not written for ZLAU first: CREDITS.md says where it is from. Changed for ZLAU in December 2026: names and comments.
 #pragma once
 #include <stdint.h>
 

@@ -6,6 +6,7 @@ email addresses or addresses in a home network.
 Run by .githooks/pre-commit. Turn it on once per clone with:  git config core.hooksPath .githooks
 It looks at what is staged, not at .gitignore, so it also catches files added with "git add -f".
 Only a safety net: a file it accepts can still be something that must not be shared.
+Copyright (C) 2026 ZLAU contributors. GPL-3.0-or-later: see LICENSE.
 """
 import getpass
 import re

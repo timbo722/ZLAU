@@ -1,7 +1,8 @@
 // The ARM64 instructions for floats, vectors, encryption and checksums, in C.
 // For the Wii U and for ordinary computers. Capital words are names of ARM64 instructions; a lane is one of the numbers in a vector register.
 // The registers keep the game's order of bytes: the lowest first.
-// Changed for ZLAU: two fixed addresses that don't belong to this game are gone from g_ld64_r, rt_blr and rt_br.
+// GPL-3.0: see LICENSE. Not written for ZLAU first: CREDITS.md says where it is from. Changed for ZLAU in December 2026:
+// shorter ways for common vector operations, and two fixed addresses that don't belong to this game are gone from g_ld64_r, rt_blr and rt_br.
 #include <fenv.h>
 #include <math.h>
 #include <stdint.h>

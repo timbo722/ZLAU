@@ -1,5 +1,6 @@
 // Loads and stores in the game's memory. The game has the lowest byte of a number first, the Wii U the highest, so numbers are turned round.
 // Works on the Wii U and on ordinary computers (for the tests).
+// GPL-3.0: see LICENSE. Not written for ZLAU first: CREDITS.md says where it is from. Changed for ZLAU in December 2026: names and comments.
 #pragma once
 #include <stddef.h>
 #include <stdint.h>

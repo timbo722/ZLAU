@@ -2,6 +2,7 @@
  * ZLAU hello-world. Shows a few facts about the machine it runs on, and saves them to the SD card as
  * zlau_hello.txt. Press HOME to leave.
  * It only checks that the tools work; its one timing is a sanity check, not a performance result.
+ * Copyright (C) 2026 ZLAU contributors. GPL-3.0-or-later: see LICENSE.
  */
 #include <stdarg.h>
 #include <stdint.h>

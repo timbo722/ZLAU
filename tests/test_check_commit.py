@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Plants made-up forbidden files in a throwaway repo and checks that real "git commit" calls are refused."""
+"""Plants made-up forbidden files in a throwaway repo and checks that real "git commit" calls are refused.
+Copyright (C) 2026 ZLAU contributors. GPL-3.0-or-later: see LICENSE."""
 import getpass
 import os
 import shutil

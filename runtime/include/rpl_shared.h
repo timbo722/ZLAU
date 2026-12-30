@@ -1,5 +1,6 @@
 // Vector helpers written out in place, for the Wii U. Its processor can calculate with two floats at a time.
 // For simd_hot.h and the files with pieces for two floats at a time.
+// GPL-3.0: see LICENSE. Not written for ZLAU first: CREDITS.md says where it is from. Changed for ZLAU in December 2026: names and comments.
 #pragma once
 #include <stdint.h>
 #include <string.h>

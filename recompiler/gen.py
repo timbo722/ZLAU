@@ -16,7 +16,8 @@ Words used in the comments:
   local:    a variable in the C function that stands for a register, so that memory isn't needed each time
   written back: the local's value is put into the register's place in memory, where other functions look for it
 """
-# Changed for ZLAU: the code for two floats at a time is only made for Wii U builds (__WIIU__), so that other PowerPC builds can run.
+# GPL-3.0: see LICENSE. Not written for ZLAU first: CREDITS.md says where it is from. Changed for ZLAU in December 2026:
+# the code for two floats at a time is only made for Wii U builds (__WIIU__), so that other PowerPC builds can run.
 # And one more instruction before each write that only counts if no other core was faster (a flaw of the Wii U's processor when cores share memory).
 import argparse
 import array
