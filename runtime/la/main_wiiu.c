@@ -88,6 +88,9 @@ bool holding(void) {
 static struct { char name[160]; void *data; size_t size; bool saved; } held[24];
 static volatile uint32_t nheld;
 bool hold_file(const char *name, void *data, size_t size) {
+    // What is kept here is missing for the game: 24 pictures are 63 MiB, and there are about 40 besides the game's own pictures. (Seen on a real Wii U, 30 Dec 2026:
+    // the game ended because there was no memory left for a list of commands.) So the game always keeps 16 MiB.
+    if (data && !os_memory_left(16u << 20)) { printf("hold: %s is left out, the game needs the memory\n", name); free(data); return false; }
     uint32_t k = data ? os_add(&nheld, 1) : ~0u;
     if (k >= sizeof held / sizeof *held) { printf("hold: no room for %s\n", name); free(data); return false; }
     snprintf(held[k].name, sizeof held[k].name, "%s", name);

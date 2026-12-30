@@ -81,17 +81,13 @@ void *gpu_alloc_picture(uint32_t size, uint32_t align, bool rest) {
     void *p = MEMAllocFromExpHeapEx(pictures, size, size >= LARGE ? (int)align : -(int)align);
     if (p || !rest) return p;
     if (!(p = memalign(align, size))) return NULL;
-    void *stays = malloc(16u << 20);
-    free(stays);
-    if (stays) { os_add(&pictures_missed, 1); return p; }
+    if (os_memory_left(16u << 20)) { os_add(&pictures_missed, 1); return p; }
     free(p);
     return NULL;
 }
 bool gpu_has_room(uint32_t size) {                      // in one piece
     if (pictures) return MEMGetAllocatableSizeForExpHeapEx(pictures, 256) >= size;
-    void *p = malloc(size);
-    free(p);
-    return p != NULL;
+    return os_memory_left(size);
 }
 // Every piece handed out from the pictures' store, in no order. Returns how many (at most max), or 0: no store, or more than that.
 typedef struct { GpuPiece *out; uint32_t n, max; } Pieces;
@@ -111,6 +107,11 @@ uint32_t gpu_pieces(GpuPiece *out, uint32_t max, uint32_t *from, uint32_t *to) {
 void gpu_memory_say(void) {
     if (pictures) printf("draw: pictures' memory: %u KiB free, %u in one piece; %u requests went elsewhere\n", (unsigned)(MEMGetTotalFreeSizeForExpHeap(pictures) >> 10),
                          (unsigned)(MEMGetAllocatableSizeForExpHeapEx(pictures, 256) >> 10), (unsigned)pictures_missed);
+    if (getenv("ZLAU_HEAPS") && atoi(getenv("ZLAU_HEAPS")) == 2) {              // tests only: for a moment nobody else gets any
+        uint32_t n = 256;
+        while (n && !os_memory_left(n << 18)) n--;
+        printf("heap: %u KiB in one piece are left besides the pictures\n", (unsigned)(n << 8));
+    }
 }
 void *gpu_alloc_fast(uint32_t size, uint32_t align) { return fast ? MEMAllocFromExpHeapEx(fast, UP(size, 256), (int)align) : NULL; }
 uint32_t fast_size(void) { return fast_to - fast_from; }

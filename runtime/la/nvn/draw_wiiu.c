@@ -174,7 +174,7 @@ static void w32(uint8_t *p, uint32_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v 
 // a new job, or a command that writes there. (Real Wii U, house: copying them for every draw took 15 of 33 ms.) ZLAU_KEEP_COPIES=0: always copy
 static struct { uint32_t address, size, whole; const void *p; } kept[512];        // whole: 0 for a data texture
 static uint32_t kept_n;
-static struct { uint32_t which; BufferRange r[16]; uint32_t offset[16]; const GX2Texture *t; } packed[32];
+static struct { uint32_t which; BufferRange r[16], first; uint32_t offset[16]; const GX2Texture *t; } packed[32];
 static uint32_t packed_n;
 static struct { uint32_t at[2][16], size[2][16]; uint8_t *p; } driver_last;
 static bool keeping(void) { static int on = -1; if (on < 0) on = !getenv("ZLAU_KEEP_COPIES") || atoi(getenv("ZLAU_KEEP_COPIES")); return on && !AB_OFF("copies"); }
@@ -197,11 +197,14 @@ static const void **kept_at(uint32_t address, uint32_t size, uint32_t whole, boo
     return &none;
 }
 
-// The storage buffers of a stage, packed one after the other. offset[i]: where each went (~0: not there)
-static void storage_texture(int stage, uint32_t unit, uint32_t which, uint32_t offset[16]) {
-    uint32_t total = 0, n[16];
+// The storage buffers of a stage, packed one after the other. offset[i]: where each went (~0: not there). first: a buffer of constants that goes before them, for shaders with so many
+// pictures that there is only one place left for both (tools/m6/more.py)
+static void storage_texture(int stage, uint32_t unit, uint32_t which, BufferRange first, uint32_t offset[16]) {
+    if (!first.address) first.size = 0;
+    if (first.size > 0x10000) first.size = 0x10000;
+    uint32_t total = UP(first.size, 16), n[16];
     for (uint32_t k = 0; k < packed_n; k++)
-        if (packed[k].which == which && !memcmp(packed[k].r, st.storage[stage], sizeof packed[k].r)) {
+        if (packed[k].which == which && packed[k].first.address == first.address && packed[k].first.size == first.size && !memcmp(packed[k].r, st.storage[stage], sizeof packed[k].r)) {
             memcpy(offset, packed[k].offset, sizeof packed[k].offset);
             data_block(stage, unit, packed[k].t);
             return;
@@ -219,10 +222,11 @@ static void storage_texture(int stage, uint32_t unit, uint32_t which, uint32_t o
     const GX2Texture *t = data_texture(total ? total : 16, &to);
     if (!t) return;
     if (!total) memset(to, 0, 16);
+    if (first.size) memcpy(to, gptr(first.address), first.size);
     for (int i = 0; i < 16; i++) if (offset[i] != ~0u) memcpy(to + offset[i], gptr(st.storage[stage][i].address), n[i]);
     data_ready(t, total ? total : 16);
     if (packed_n < 32 && keeping()) {
-        packed[packed_n].which = which; packed[packed_n].t = t;
+        packed[packed_n].which = which; packed[packed_n].t = t; packed[packed_n].first = first;
         memcpy(packed[packed_n].r, st.storage[stage], sizeof packed[0].r);
         memcpy(packed[packed_n++].offset, offset, sizeof packed[0].offset);
     }
@@ -244,7 +248,7 @@ static void constants(Shader *s, int stage, const uint8_t *driver) {
     static uint8_t *zeros;
     if (!zeros) { zeros = gpu_alloc(0x10000, 256); if (!zeros) return; memset(zeros, 0, 0x10000); GX2Invalidate((GX2InvalidateMode)(GX2_INVALIDATE_MODE_CPU | GX2_INVALIDATE_MODE_UNIFORM_BLOCK), zeros, 0x10000); }
     for (uint32_t slot = 0; slot < 17; slot++) {
-        if (map[slot] == NOT_USED) continue;
+        if (map[slot] == NOT_USED || (stage == PIXEL && slot >= 3 && map[slot] & IN_TEXTURE && map[slot] == map[17])) continue;       // (the second: storage_texture has it)
         const uint8_t *from = zeros;
         uint32_t size = 0x10000, address = 0, unit = map[slot] & 0x7F;
         if (slot == 0) { from = driver; size = 0x800; }
@@ -294,7 +298,7 @@ static void constants(Shader *s, int stage, const uint8_t *driver) {
     }
 }
 
-static uint32_t cube_levels[16];                        // of the textures of this draw: 0 if it is no cube map
+static uint32_t cube_levels[PICTURES];                        // of the textures of this draw: 0 if it is no cube map
 static Image *read_copy;                                // a texture of this draw is the target of a copy that was put off
 static Image *copy_source(Image *h);
 static bool clear_useless(const DrawCall *d);
@@ -302,8 +306,8 @@ static bool read_new;                                   // something this draw r
 static Image *read_packed;                              // a texture of this draw is a depth that has to be unpacked first
 static void textures(const Shader *s) {
     static GX2Texture *none;                            // black, for one that isn't there
-    for (uint32_t i = 0; i < 16; i++) {
-        uint32_t unit = s->e->fs_texture[i], index = (s->e->fs_handle[i] / 4u - 8) / 2;
+    for (uint32_t i = 0; i < PICTURES; i++) {
+        uint32_t unit = picture_unit(s->e, i), index = picture_index(s->e, i);
         if (unit == NOT_USED) { cube_levels[i] = 0; continue; }
         uint32_t handle = index < 32 ? st.texture[PIXEL][index] : 0, id = handle & 0xFFFFF, sampler = handle >> 20;
         const GX2Texture *t = NULL;
@@ -398,11 +402,15 @@ static void resources(Shader *s) {
     uint32_t at[2][16];
     memset(at, 0xFF, sizeof at);
     if (e->vs_storage != NOT_USED) {
-        if (e->vs_storage & IN_TEXTURE) storage_texture(VERTEX, e->vs_storage & 0x7F, e->vs_storage_read ? e->vs_storage_read : 0xFFFF, at[VERTEX]);
+        if (e->vs_storage & IN_TEXTURE) storage_texture(VERTEX, e->vs_storage & 0x7F, e->vs_storage_read ? e->vs_storage_read : 0xFFFF, (BufferRange){ 0 }, at[VERTEX]);
         else gpu_warn("vertex storage of another kind", e->vs_storage);
     }
     if (e->fs_cbuf[17] != NOT_USED) {
-        if (e->fs_cbuf[17] & IN_TEXTURE) storage_texture(PIXEL, e->fs_cbuf[17] & 0x7F, 0xFFFF, at[PIXEL]);
+        if (e->fs_cbuf[17] & IN_TEXTURE) {
+            BufferRange first = { 0 };
+            for (int k = 3; k < 17; k++) if (e->fs_cbuf[k] == e->fs_cbuf[17]) first = st.uniform[PIXEL][k - 3];
+            storage_texture(PIXEL, e->fs_cbuf[17] & 0x7F, 0xFFFF, first, at[PIXEL]);
+        }
         else {                                          // the first 512 bytes of each
             uint32_t unit = e->fs_cbuf[17], size = s->ps_block_size[unit & 15] ? s->ps_block_size[unit & 15] : 0x2000;
             uint8_t *p = gpu_temp(size, 256);
@@ -448,7 +456,7 @@ static void resources(Shader *s) {
         }
         uint8_t *p = one;
         if (e->fs_scale != NOT_USED)
-            for (uint32_t i = 0; i < 16; i++) {
+            for (uint32_t i = 0; i < PICTURES; i++) {
                 if (cube_levels[i] < 2) continue;
                 if (p == one) { p = gpu_temp(ALL, 256); memcpy(p, one, ALL); }
                 w32(p + (32 + i) * 16, bits((float)cube_levels[i]));
@@ -936,9 +944,9 @@ static void trace_vertices(const DrawCall *c) {
 static void trace_inputs(void) {                        // what the pixel shader of a draw is given
     const Shader *s = shader_now();
     if (!s || !color) return;
-    for (uint32_t i = 0; i < 16; i++) {
-        uint32_t index = (s->e->fs_handle[i] / 4u - 8) / 2;
-        if (s->e->fs_texture[i] == NOT_USED || index >= 32) continue;
+    for (uint32_t i = 0; i < PICTURES; i++) {
+        uint32_t index = picture_index(s->e, i);
+        if (picture_unit(s->e, i) == NOT_USED || index >= 32) continue;
         uint32_t handle = st.texture[PIXEL][index], id = handle & 0xFFFFF;
         const TexturePoolEntry *e = handle && st.textures && id < st.textures->count ? &((const TexturePoolEntry *)st.textures->entries)[id] : NULL;
         const Image *h = e ? image_find((uint32_t)e->texture, false) : NULL;
@@ -1040,12 +1048,12 @@ static void probe_why(const Cmd *r) {
     static int times;
     const Shader *s = shader_now();
     if (!s || times++ >= 4) return;
-    for (int k = 0; k < 6 + 16; k++) {
+    for (int k = 0; k < 6 + PICTURES; k++) {
         static const char *const names[6] = { "the same again", "without blending", "without depth and stencil", "without its tables", "only 3 corners", "without textures" };
-        if (k >= 6 && s->e->fs_texture[k - 6] == NOT_USED) continue;
+        if (k >= 6 && picture_unit(s->e, (uint32_t)k - 6) == NOT_USED) continue;
         memset(&without, 0, sizeof without);
         without.blending = k == 1; without.tests = k == 2; without.tables = k == 3; without.most = k == 4;
-        without.textures = k == 5 ? 0xFFFF : k >= 6 ? 1u << (k - 6) : 0;
+        without.textures = k == 5 ? 0x1FFFF : k >= 6 ? 1u << (k - 6) : 0;
         gpu_state();
         command(r);
         uint32_t ms = drain() + pretend();
@@ -1330,12 +1338,12 @@ static void pass_why(const Cmd *r, uint32_t us) {
     }
     if (!limit || (int)us < limit || !s || times++ >= 24) return;
     printf("why: [%d] %08x %u corners, %u us; without:", pass_frame, (unsigned)(st.program.hash[1] >> 32), (unsigned)r->d[3], (unsigned)us);
-    for (int k = 0; k < 6 + 16; k++) {
+    for (int k = 0; k < 6 + PICTURES; k++) {
         static const char *const names[6] = { "nothing", "slant", "anything (again)", "depth test", "most corners", "textures" };
-        if (k >= 6 && s->e->fs_texture[k - 6] == NOT_USED) continue;
+        if (k >= 6 && picture_unit(s->e, (uint32_t)k - 6) == NOT_USED) continue;
         memset(&without, 0, sizeof without);
         without.slant = k == 1; without.tests = k == 3; without.most = k == 4;
-        without.textures = k == 5 ? 0xFFFF : k >= 6 ? 1u << (k - 6) : 0;
+        without.textures = k == 5 ? 0x1FFFF : k >= 6 ? 1u << (k - 6) : 0;
         gpu_state();
         clock_start();
         command(r);
@@ -1366,8 +1374,8 @@ static void pass_why(const Cmd *r, uint32_t us) {
     }
     printf("\n");
     gpu_state();
-    for (uint32_t i = 0; i < 16; i++) {
-        uint32_t index = (s->e->fs_handle[i] / 4u - 8) / 2, handle = s->e->fs_texture[i] != NOT_USED && index < 32 ? st.texture[PIXEL][index] : 0, id = handle & 0xFFFFF, sampler = handle >> 20;
+    for (uint32_t i = 0; i < PICTURES; i++) {
+        uint32_t index = picture_index(s->e, i), handle = picture_unit(s->e, i) != NOT_USED && index < 32 ? st.texture[PIXEL][index] : 0, id = handle & 0xFFFFF, sampler = handle >> 20;
         if (!handle || !st.textures || !st.textures->entries || id >= st.textures->count) continue;
         const Image *h = image_find((uint32_t)((const TexturePoolEntry *)st.textures->entries)[id].texture, false);
         const SamplerDesc *d = st.samplers && st.samplers->entries && sampler < st.samplers->count ? &((const SamplerDesc *)st.samplers->entries)[sampler] : NULL;
@@ -1470,9 +1478,9 @@ static void story(const Cmd *r) {
         n = snprintf(s, sizeof s, "draw into %08x:%08x (%x), depth %08x%s%s, reads", color ? (unsigned)color->address : 0, color ? (unsigned)color->surface.image : 0, color ? (unsigned)color->desc.format : 0, depth ? (unsigned)depth->address : 0,
                      depth && st.ds.depth_test ? " tested" : "", depth && st.ds.depth_test && st.ds.depth_write ? " WRITTEN" : "");
         Shader *k = shader_now();
-        for (uint32_t i = 0; k && i < 16 && n < 500; i++) {
-            uint32_t index = (k->e->fs_handle[i] / 4u - 8) / 2, id = index < 32 ? st.texture[PIXEL][index] & 0xFFFFF : 0;
-            if (k->e->fs_texture[i] == NOT_USED || !id || !st.textures || id >= st.textures->count) continue;
+        for (uint32_t i = 0; k && i < PICTURES && n < 500; i++) {
+            uint32_t index = picture_index(k->e, i), id = index < 32 ? st.texture[PIXEL][index] & 0xFFFFF : 0;
+            if (picture_unit(k->e, i) == NOT_USED || !id || !st.textures || id >= st.textures->count) continue;
             const Image *h = image_find((uint32_t)((const TexturePoolEntry *)st.textures->entries)[id].texture, false);
             if (h && h->target) n += snprintf(s + n, sizeof s - (size_t)n, " %08x:%08x", (unsigned)h->address, (unsigned)h->surface.image);
             else if (h && h->bytes > 1u << 20) n += snprintf(s + n, sizeof s - (size_t)n, " (%08x:%08x)", (unsigned)h->address, (unsigned)h->surface.image);

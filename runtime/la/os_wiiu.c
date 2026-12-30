@@ -267,3 +267,17 @@ void os_exit(int code) {                         // from any thread: the main pr
     wiiu_ended(code);
     for (;;) OSSleepTicks(OSMillisecondsToTicks(1000));
 }
+// volatile: memory that is asked for and given back at once is left out by the compiler, and the answer is then always yes. (That is how the game could use up all of it
+// and freeze: seen in Cemu and most likely on a real Wii U, 30 Dec 2026.)
+bool os_memory_left(size_t size) {
+    void *volatile p = malloc(size);
+    bool left = p != NULL;
+    free(p);
+    return left;
+}
+void os_no_memory(const char *what, size_t size) {
+    struct mallinfo m = mallinfo();
+    fprintf(stderr, "no memory for %s: %u bytes; %u KiB taken from the system, %u in use, %u free in pieces\n", what, (unsigned)size, (unsigned)m.arena >> 10, (unsigned)m.uordblks >> 10,
+            (unsigned)m.fordblks >> 10);
+    os_exit(1);
+}

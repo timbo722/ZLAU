@@ -2,6 +2,7 @@
 // Two versions: os_pc.c (Linux, for testing) and os_wiiu.c.
 // Copyright (C) 2026 ZLAU contributors. GPL-3.0-or-later: see LICENSE.
 #pragma once
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -42,6 +43,8 @@ void os_yield(void);
 int64_t os_local_time(void);                     // seconds since 1970, local time
 
 void os_exit(int code) __attribute__((noreturn));
+void os_no_memory(const char *what, size_t size) __attribute__((noreturn));      /* says how much there is, and ends the game properly */
+bool os_memory_left(size_t size);                                               /* is there still so much, in one piece? */
 
 // One step that no other core can come between. Not the compiler's own (__atomic_...): they leave out the dcbst that the Wii U's CPU needs before every stwcx.
 #ifdef __WIIU__

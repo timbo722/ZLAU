@@ -42,7 +42,7 @@ static void pool_publish(uint64_t storage, uint64_t size, int add) {
     int had = i < n && old->e[i].storage == storage;
     if (!add && !had) return;
     PoolList *l = malloc(sizeof *l + (size_t)(n + 1) * sizeof l->e[0]);
-    if (!l) { fprintf(stderr, "nvn: out of memory\n"); abort(); }
+    if (!l) { os_unlock(&pools_lock); os_no_memory("the list of memory pools", sizeof *l + (size_t)(n + 1) * sizeof l->e[0]); }
     if (i) memcpy(l->e, old->e, (size_t)i * sizeof l->e[0]);
     int k = i;
     if (add) { l->e[k].storage = storage; l->e[k].size = size; k++; }

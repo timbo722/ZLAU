@@ -76,7 +76,7 @@ static uint32_t *put(CPU *c, uint32_t op, uint32_t sub, uint32_t n) {
     if (cb->count + n + 1 > cb->room) {
         cb->room = (cb->room ? cb->room * 2 : 256) + n;
         uint32_t *m = realloc(cb->cmds, cb->room * 4);
-        if (!m) { fprintf(stderr, "nvn: no memory for %u KiB of commands\n", (unsigned)(cb->room >> 8)); os_exit(1); }
+        if (!m) os_no_memory("commands", cb->room * 4);
         cb->cmds = m;
     }
     Cmd *r = (Cmd *)(cb->cmds + cb->count);
@@ -134,7 +134,7 @@ static void nvnCommandBufferEndRecording(CPU *c) {
     cb->recording = 0;
     if (!cb->count) { RET(1); return; }              /* (1: a list with nothing to do) */
     List *l = malloc(sizeof *l);
-    if (!l) { fprintf(stderr, "nvn: out of memory\n"); os_exit(1); }
+    if (!l) os_no_memory("a list of commands", sizeof *l);
     *l = (List){ .start = (uint32_t)cb->start, .words = cb->count, .room = cb->room, .cmds = cb->cmds };
     os_lock(&lock);
     forget_lists((uint32_t)(cb->mem + cb->from), (uint32_t)(cb->mem + cb->used));

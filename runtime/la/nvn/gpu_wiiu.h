@@ -57,10 +57,14 @@ typedef struct {                            // an entry of shaders.pak (tools/m6
     uint8_t vs_scale1, vs_texture_slot1[3];
     uint16_t fs_handle[16];                 // where in the driver's constants the texture's handle would be
     uint32_t sun;                           // which part is the pixel shader for places where only the sun shines (~0: there is none)
-    uint8_t sun_lamps, unused[3];           // and in which of the game's buffers of constants the lamps are
+    uint8_t sun_lamps;                      // and in which of the game's buffers of constants the lamps are
+    uint8_t more_texture;                   // -> sampler, for picture number 16 (0: there is none), and its handle (tools/m6/more.py)
+    uint16_t more_handle;
 } PakEntry;
 _Static_assert(sizeof(PakEntry) == 168, "PakEntry");
-enum { NOT_USED = 0xFF, IN_TEXTURE = 0x80 };
+enum { NOT_USED = 0xFF, IN_TEXTURE = 0x80, PICTURES = 17 };
+static inline uint32_t picture_unit(const PakEntry *e, uint32_t i) { return i < 16 ? e->fs_texture[i] : e->more_texture ? e->more_texture : NOT_USED; }
+static inline uint32_t picture_index(const PakEntry *e, uint32_t i) { return ((i < 16 ? e->fs_handle[i] : e->more_handle) / 4u - 8) / 2; }      // which of the game's textures
 typedef struct Shader {
     const PakEntry *e;
     GX2VertexShader *vs;

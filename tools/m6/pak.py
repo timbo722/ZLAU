@@ -34,6 +34,10 @@ def part(kind, b, program):
     s[after + 4:after + 8] = bytes(4); s[after + 12:] = bytes(len(s) - after - 12); struct.pack_into('>I', s, after + 36, loops)
     out = struct.pack('>16H', *limits) + s; out += bytes(LOOPS - len(out)) + b[loops_at & 0xFFFFF:(loops_at & 0xFFFFF) + 8 * loops]
     return out + bytes(PROGRAM - len(out)) + program
+def seventeenth(r):
+    """picture number 16 (more.py): its place, and where in the driver's constants its handle would be. 0, 0: there is none"""
+    unit = r['ps_refl'].get('more', 255)
+    return (0, 0) if unit == 255 else (unit, next(t['handle_offset'] for t in r['ps_meta']['textures'] if t['slot'] == 16))
 def write(good, entry, to):
     """good: what compile_one_pair gave; entry: the converter's pack_shader_pak_entry"""
     pairs = {(int(r['vs_hash'], 16), int(r['fs_hash'], 16)): r for r in good}
@@ -48,7 +52,7 @@ def write(good, entry, to):
             x = halves(Path(sun['gsh_path']).read_bytes())[1]
             if x not in number: number[x] = len(parts); parts.append(x)
             at = number[x]
-        rows.append(entry(pairs[k], *n) + struct.pack('>IB3x', at, sun['block'] if sun else 0))
+        rows.append(entry(pairs[k], *n) + struct.pack('>IBBH', at, sun['block'] if sun else 0, *seventeenth(pairs[k])))
     seen = {}
     for k, r in zip(sorted(pairs), rows): assert seen.setdefault(k[0], r[16:20]) == r[16:20], f'vertex program {k[0]:016x} is there in two versions'
     size = len(rows[0]); list_at = 32 + size * len(rows); at = first = (list_at + 8 * len(parts) + 63) & ~63; places = []

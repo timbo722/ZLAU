@@ -110,6 +110,8 @@ def prepare(job):
     O, stage, name = job
     try: return (pixel if stage == 'frag' else vertex)(O, name)
     except Exception as e: return e
+import more                                                     # (down here: its text is in key() for the shaders it is for, the others needn't be compiled again)
+if not PLAIN: more.use(M)
 def main():
     O = Path(sys.argv[1]).resolve()
     if '--pack' in sys.argv:
@@ -133,7 +135,7 @@ def main():
             if not p[meta]['ok']: continue
             d = stage, hashlib.md5((O / f"glsl/{p['id']}.{stage}").read_bytes()).digest()
             same[p['id'], stage] = first.setdefault(d, (O, stage, p['id'])); texts_of[p['id'], stage] = d[1]
-    key = lambda p: hashlib.md5(b''.join([texts_of.get((p['id'], s), b'') for s in ('vert', 'frag')] + [const('vs', p['vs']), const('fs', p['fs']), rules, str((PLAIN, '--opts' in sys.argv)).encode()])).hexdigest()
+    key = lambda p: hashlib.md5(b''.join([texts_of.get((p['id'], s), b'') for s in ('vert', 'frag')] + [const('vs', p['vs']), const('fs', p['fs']), rules, str((PLAIN, '--opts' in sys.argv)).encode()] + ([Path(more.__file__).read_bytes()] if p['fs_meta']['ok'] and more.needs(p['fs_meta']) else []))).hexdigest()
     done = {p['id']: old[k] for p in P if (k := key(p)) in old}; todo = {same.get((p['id'], s)) for p in P if p['id'] not in done for s in ('vert', 'frag')}
     jobs = [j for j in first.values() if j in todo]; (O / 'latte').mkdir(exist_ok=True); n = int(os.environ.get('ZLAU_JOBS') or max(2, (os.cpu_count() or 4) * 3 // 4))
     with ProcessPoolExecutor(n) as ex: ready = dict(zip(jobs, ex.map(prepare, jobs, chunksize=8)))

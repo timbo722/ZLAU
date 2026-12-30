@@ -80,3 +80,5 @@ int64_t os_local_time(void) {
 }
 #undef exit
 void os_exit(int code) { fflush(NULL); _exit(code); }
+bool os_memory_left(size_t size) { (void)size; return true; }
+void os_no_memory(const char *what, size_t size) { fprintf(stderr, "no memory for %s: %u bytes\n", what, (unsigned)size); os_exit(1); }
